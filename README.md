@@ -8,7 +8,7 @@ The project focuses on building an AI application the way modern AI products are
 
 ---
 
-## [Demonstration Video](https://drive.google.com/file/d/1VrE8et63TuOTyFVrUsJpj59LURlKqv4y/view?usp=sharing)
+## [Demonstration Video](https://drive.google.com/file/d/120UdPd-zVdyBRE_-WomjB-C5_uG7JAFz/view)
 Switch to latest version in branches to see latest development.
 
 ## Why Yggdrasil AI?
