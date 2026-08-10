@@ -125,6 +125,52 @@ Tracks application performance including:
 * GitHub MCP integration
 * Background task processing
 * Real-time telemetry and performance metrics
+* JWT authentication with protected API routes
+* Production observability and evaluation pipeline
+* Automatic AI response quality scoring
+* Cost tracking and cache savings analytics
+* Time-to-first-token (TTFT) monitoring
+* Skill-based prompt orchestration
+* Conversation rename/delete support
+* Vector store powered document indexing
+* Async telemetry recording for every interaction
+* Failure recovery and telemetry alerting
+
+---
+
+# Advanced AI Observability
+
+![](https://raw.githubusercontent.com/TonyStarkCodes/Media/refs/heads/main/Screenshot%202026-06-27%20213149.png)
+
+Yggdrasil AI now includes a production-style observability stack for monitoring AI quality, cost, latency, and cache efficiency.
+
+### Included Monitoring Capabilities
+
+* AI response quality evaluations
+* Hallucination detection
+* Relevance and completeness scoring
+* Cache hit analytics
+* Token consumption tracking
+* Cost estimation pipeline
+* Latency distribution monitoring
+* TTFT measurement
+* Evaluation sampling pipeline
+* Alert generation and resolution
+* Historical quality snapshots
+* Historical cost snapshots
+
+### Evaluation Pipeline
+
+The backend includes an automated evaluation worker that:
+
+1. Samples production conversations
+2. Evaluates AI responses
+3. Scores correctness and helpfulness
+4. Detects hallucinations
+5. Stores longitudinal quality metrics
+6. Generates alerts when quality degrades
+
+This architecture is designed to mimic real-world AI production systems.
 
 
 ---
@@ -245,6 +291,9 @@ AZURE_TOKEN_PROVIDER=
 DEPLOYMENT_NAME=
 SECRET_KEY=
 DATABASE_URL=
+OPENAI_API_KEY=
+YGGDRASIL_PROVIDER=azure
+REDIS_URL=redis://localhost:6379
 ```
 
 Start PostgreSQL
@@ -271,6 +320,12 @@ API Documentation:
 http://localhost:8000/docs
 ```
 
+Observability APIs:
+
+```
+http://localhost:8000/api/observability
+```
+
 ---
 
 ## Frontend
@@ -288,6 +343,360 @@ Frontend:
 ```
 http://localhost:5173
 ```
+
+---
+
+# Backend API Reference
+
+All protected endpoints require:
+
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
+
+---
+
+## Authentication APIs
+
+### Register User
+
+```http
+POST /auth/register
+```
+
+Request Body:
+
+```json
+{
+  "email": "user@example.com",
+  "password": "strongpassword"
+}
+```
+
+---
+
+### Login User
+
+```http
+POST /auth/login
+```
+
+Request Body:
+
+```json
+{
+  "email": "user@example.com",
+  "password": "strongpassword"
+}
+```
+
+Response:
+
+```json
+{
+  "access_token": "jwt-token",
+  "token_type": "bearer"
+}
+```
+
+---
+
+### Get Current User
+
+```http
+GET /auth/me
+```
+
+---
+
+## Conversation APIs
+
+### Create Conversation
+
+```http
+POST /conversations
+```
+
+Request Body:
+
+```json
+{}
+```
+
+---
+
+### Get All Conversations
+
+```http
+GET /conversations
+```
+
+---
+
+### Rename Conversation
+
+```http
+PATCH /conversations/{conversation_id}
+```
+
+Request Body:
+
+```json
+{
+  "title": "System Design Interview"
+}
+```
+
+---
+
+### Delete Conversation
+
+```http
+DELETE /conversations/{conversation_id}
+```
+
+---
+
+## Chat APIs
+
+### Send Message
+
+```http
+POST /chat
+```
+
+Request Body:
+
+```json
+{
+  "conversation_id": "conversation-uuid",
+  "message": "Review this Python code for optimization.",
+  "options": {
+    "temperature": 0.7,
+    "max_tokens": 1000
+  }
+}
+```
+
+Features included automatically:
+
+* Streaming responses
+* Semantic cache lookup
+* Skill routing
+* Telemetry collection
+* Token tracking
+* Cost estimation
+* TTFT monitoring
+
+---
+
+### Get Conversation Messages
+
+```http
+GET /chat/{conversation_id}/messages
+```
+
+---
+
+## File APIs
+
+### Upload File
+
+```http
+POST /files/upload
+```
+
+Content-Type:
+
+```http
+multipart/form-data
+```
+
+Form Field:
+
+```text
+file=<uploaded_file>
+```
+
+Capabilities:
+
+* Automatic vector indexing
+* Image understanding support
+* Document retrieval support
+* OpenAI vector store integration
+
+---
+
+### Get Uploaded Files
+
+```http
+GET /files
+```
+
+---
+
+## Observability APIs
+
+### Get System Overview
+
+```http
+GET /api/observability/overview
+```
+
+Query Parameters:
+
+```text
+lookback_days=7
+```
+
+Returns:
+
+* Cache hit rate
+* Total requests
+* Token usage
+* Average quality score
+* Hallucination rate
+* Total AI cost
+
+---
+
+### Get Quality Metrics
+
+```http
+GET /api/observability/quality
+```
+
+Query Parameters:
+
+```text
+lookback_hours=24
+limit=100
+```
+
+---
+
+### Get Cost Metrics
+
+```http
+GET /api/observability/cost
+```
+
+Query Parameters:
+
+```text
+lookback_hours=24
+limit=100
+```
+
+---
+
+### Get Interaction Logs
+
+```http
+GET /api/observability/interactions
+```
+
+Query Parameters:
+
+```text
+page=1
+page_size=20
+model=gpt-4
+skill=code_review
+cache_hit=true
+```
+
+---
+
+### Get Evaluation Pipeline Status
+
+```http
+GET /api/observability/evaluations/status
+```
+
+---
+
+### Trigger Evaluation Cycle
+
+```http
+POST /api/observability/evaluations/trigger
+```
+
+This manually triggers AI quality evaluations.
+
+---
+
+# Project Structure
+
+```text
+backend/
+ ├── api/                # API routes
+ ├── services/           # AI orchestration and telemetry
+ ├── models/             # SQLAlchemy models
+ ├── schemas/            # Pydantic schemas
+ ├── skills/             # AI skill prompts
+ ├── db/                 # Database setup
+ └── config/             # Observability configuration
+
+frontend/
+ ├── components/         # UI components
+ ├── pages/              # Application pages
+ ├── services/           # API integrations
+ ├── context/            # Authentication state
+ └── assets/             # Static assets
+```
+
+---
+
+# Current AI Skills
+
+| Skill | Purpose |
+|---|---|
+| General Chat | Generic assistant conversations |
+| Resume Review | Resume analysis and improvement |
+| Code Review | Technical code analysis |
+| Interview Coach | Mock interview and preparation |
+
+---
+
+# Engineering Highlights
+
+### Semantic Caching Architecture
+
+The cache pipeline combines:
+
+1. Embedding similarity search
+2. Redis vector retrieval
+3. BM25 lexical re-ranking
+4. Threshold filtering
+5. Cached streaming response replay
+
+This reduces unnecessary LLM calls while maintaining response accuracy.
+
+### Production Telemetry
+
+Each AI interaction records:
+
+* Prompt metadata
+* Model information
+* Token usage
+* Cached token usage
+* Latency metrics
+* TTFT metrics
+* Cost estimates
+* Skill selection
+* Failure information
+* Evaluation scores
+
+### Provider Agnostic Design
+
+The application is intentionally designed to support:
+
+* Azure OpenAI
+* OpenAI-compatible APIs
+* Future Anthropic integration
+* Future local model integration
+* Multi-provider routing
 
 ---
 
