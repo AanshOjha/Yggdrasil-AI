@@ -191,10 +191,10 @@ class MonitoringService:
             cached_input_tokens = sum(i.cached_input_tokens or 0 for i in interactions)
             
             # Aggregate costs
-            llm_input_cost = sum(i.input_cost_usd or Decimal(0) for i in interactions)
-            llm_cached_input_cost = sum(i.cached_input_cost_usd or Decimal(0) for i in interactions)
-            llm_output_cost = sum(i.output_cost_usd or Decimal(0) for i in interactions)
-            llm_total_cost = sum(i.total_cost_usd or Decimal(0) for i in interactions)
+            llm_input_cost = sum(i.input_cost_inr or Decimal(0) for i in interactions)
+            llm_cached_input_cost = sum(i.cached_input_cost_inr or Decimal(0) for i in interactions)
+            llm_output_cost = sum(i.output_cost_inr or Decimal(0) for i in interactions)
+            llm_total_cost = sum(i.total_cost_inr or Decimal(0) for i in interactions)
             
             # Judge cost
             judge_evaluations = db.query(LLMEvaluation).join(
@@ -208,7 +208,7 @@ class MonitoringService:
                 )
             ).all()
             
-            judge_cost = sum(e.judge_cost_usd or Decimal(0) for e in judge_evaluations)
+            judge_cost = sum(e.judge_cost_inr or Decimal(0) for e in judge_evaluations)
             total_system_cost = llm_total_cost + judge_cost
             
             # Cache savings estimate
@@ -235,12 +235,12 @@ class MonitoringService:
                 total_output_tokens=total_output_tokens,
                 total_tokens=total_tokens,
                 cached_input_tokens=cached_input_tokens,
-                llm_input_cost_usd=llm_input_cost,
-                llm_cached_input_cost_usd=llm_cached_input_cost,
-                llm_output_cost_usd=llm_output_cost,
-                llm_total_cost_usd=llm_total_cost,
-                judge_cost_usd=judge_cost,
-                total_system_cost_usd=total_system_cost,
+                llm_input_cost_inr=llm_input_cost,
+                llm_cached_input_cost_inr=llm_cached_input_cost,
+                llm_output_cost_inr=llm_output_cost,
+                llm_total_cost_inr=llm_total_cost,
+                judge_cost_inr=judge_cost,
+                total_system_cost_inr=total_system_cost,
                 cache_hit_count=cache_hits,
                 estimated_cache_savings_usd=estimated_cache_savings,
                 avg_cost_per_request_usd=avg_cost_per_request,
@@ -289,7 +289,7 @@ class MonitoringService:
         if not baseline_snapshots:
             return None
         
-        total_cost = sum(s.llm_total_cost_usd or Decimal(0) for s in baseline_snapshots)
+        total_cost = sum(s.llm_total_cost_inr or Decimal(0) for s in baseline_snapshots)
         count = len(baseline_snapshots)
         
         return (total_cost / count) if count > 0 else None

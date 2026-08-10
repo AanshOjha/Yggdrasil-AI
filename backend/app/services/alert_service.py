@@ -157,7 +157,7 @@ class AlertService:
         if not ObservabilityConfig.ENABLE_ALERTS:
             return None
         
-        current_cost = snapshot.llm_total_cost_usd or Decimal(0)
+        current_cost = snapshot.llm_total_cost_inr or Decimal(0)
         
         # Check relative cost spike (against baseline)
         if baseline_cost is not None and baseline_cost > 0:

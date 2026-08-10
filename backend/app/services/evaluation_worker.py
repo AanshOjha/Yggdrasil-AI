@@ -149,10 +149,10 @@ class EvaluationWorker:
                 if cost_snapshot:
                     stats["cost_snapshot"] = {
                         "id": str(cost_snapshot.id),
-                        "llm_total_cost_usd": float(cost_snapshot.llm_total_cost_usd or 0),
+                        "llm_total_cost_inr": float(cost_snapshot.llm_total_cost_inr or 0),
                         "request_count": cost_snapshot.request_count,
                     }
-                    logger.info(f"Cost snapshot: cost=${cost_snapshot.llm_total_cost_usd:.2f}")
+                    logger.info(f"Cost snapshot: cost=₹{cost_snapshot.llm_total_cost_inr:.2f}")
 
                 # 5. Check alert conditions
                 logger.info("Step 5: Checking alert conditions")

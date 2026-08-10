@@ -205,7 +205,6 @@ Remember:
             judge_cost = Decimal("0")
             try:
                 _, _, _, judge_cost = CostService.calculate_interaction_cost(
-                    db,
                     judge_provider,
                     judge_model,
                     judge_input_tokens,
@@ -229,7 +228,7 @@ Remember:
                 judge_input_tokens=judge_input_tokens,
                 judge_output_tokens=judge_output_tokens,
                 judge_total_tokens=judge_total_tokens,
-                judge_cost_usd=judge_cost,
+                judge_cost_inr=judge_cost,
                 evaluation_mode=evaluation_mode,
                 evaluation_status="success",
                 scores_json=scores_data,

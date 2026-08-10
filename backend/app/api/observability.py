@@ -124,7 +124,7 @@ async def get_overview(
         LLMInteraction.created_at >= cutoff
     ).all()
     
-    total_cost = sum(i.total_cost_usd or Decimal(0) for i in interactions)
+    total_cost = sum(i.total_cost_inr or Decimal(0) for i in interactions)
     total_tokens = sum(i.input_tokens + i.output_tokens for i in interactions if i.input_tokens and i.output_tokens)
     
     # Get quality metrics
@@ -154,7 +154,7 @@ async def get_overview(
         "llm_requests": llm_requests,
         "cache_hits": cache_hits,
         "cache_hit_rate": float(cache_hit_rate),
-        "total_cost_usd": float(total_cost),
+        "total_cost_inr": float(total_cost),
         "total_tokens": total_tokens,
         "avg_tokens_per_request": float(total_tokens / total_requests) if total_requests > 0 else 0,
         "quality_metrics": {
@@ -246,9 +246,9 @@ async def get_cost_metrics(
                 "total_input_tokens": s.total_input_tokens,
                 "total_output_tokens": s.total_output_tokens,
                 "total_tokens": s.total_tokens,
-                "llm_total_cost_usd": float(s.llm_total_cost_usd) if s.llm_total_cost_usd else None,
-                "judge_cost_usd": float(s.judge_cost_usd) if s.judge_cost_usd else None,
-                "total_system_cost_usd": float(s.total_system_cost_usd) if s.total_system_cost_usd else None,
+                "llm_total_cost_inr": float(s.llm_total_cost_inr) if s.llm_total_cost_inr else None,
+                "judge_cost_inr": float(s.judge_cost_inr) if s.judge_cost_inr else None,
+                "total_system_cost_inr": float(s.total_system_cost_inr) if s.total_system_cost_inr else None,
                 "estimated_cache_savings_usd": float(s.estimated_cache_savings_usd) if s.estimated_cache_savings_usd else None,
                 "avg_cost_per_request_usd": float(s.avg_cost_per_request_usd) if s.avg_cost_per_request_usd else None,
             }
@@ -311,7 +311,7 @@ async def get_interactions(
                 "skill": i.skill,
                 "input_tokens": i.input_tokens,
                 "output_tokens": i.output_tokens,
-                "total_cost_usd": float(i.total_cost_usd) if i.total_cost_usd else None,
+                "total_cost_inr": float(i.total_cost_inr) if i.total_cost_inr else None,
                 "cache_hit": i.cache_hit,
                 "latency_ms": i.latency_ms,
                 "ttft_ms": i.ttft_ms,
@@ -375,7 +375,7 @@ async def get_evaluations(
                 "helpfulness_score": e.helpfulness_score,
                 "hallucination_detected": e.hallucination_detected,
                 "judge_model": e.judge_model,
-                "judge_cost_usd": float(e.judge_cost_usd) if e.judge_cost_usd else None,
+                "judge_cost_inr": float(e.judge_cost_inr) if e.judge_cost_inr else None,
                 "evaluated_at": e.evaluated_at.isoformat(),
             }
             for e in evaluations

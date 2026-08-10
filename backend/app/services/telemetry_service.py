@@ -91,15 +91,14 @@ class TelemetryService:
             db = SessionLocal()
             
             # Calculate cost
-            input_cost_usd = Decimal("0")
-            cached_input_cost_usd = Decimal("0")
-            output_cost_usd = Decimal("0")
-            total_cost_usd = Decimal("0")
+            input_cost_inr = Decimal("0")
+            cached_input_cost_inr = Decimal("0")
+            output_cost_inr = Decimal("0")
+            total_cost_inr = Decimal("0")
             
             if status == "success" and input_tokens > 0 and output_tokens > 0:
                 try:
-                    input_cost_usd, cached_input_cost_usd, output_cost_usd, total_cost_usd = CostService.calculate_interaction_cost(
-                        db,
+                    input_cost_inr, cached_input_cost_inr, output_cost_inr, total_cost_inr = CostService.calculate_interaction_cost(
                         provider,
                         model,
                         input_tokens,
@@ -131,10 +130,10 @@ class TelemetryService:
                 total_tokens=total_tokens,
                 cached_input_tokens=cached_input_tokens,
                 usage_source=usage_source,
-                input_cost_usd=input_cost_usd,
-                cached_input_cost_usd=cached_input_cost_usd,
-                output_cost_usd=output_cost_usd,
-                total_cost_usd=total_cost_usd,
+                input_cost_inr=input_cost_inr,
+                cached_input_cost_inr=cached_input_cost_inr,
+                output_cost_inr=output_cost_inr,
+                total_cost_inr=total_cost_inr,
                 currency=currency,
                 cache_hit=cache_hit,
                 latency_ms=latency_ms,
@@ -150,7 +149,7 @@ class TelemetryService:
             
             logger.info(
                 f"Recorded LLM interaction: {interaction.id} "
-                f"(tokens: {input_tokens}/{output_tokens}, cost: ${total_cost_usd})"
+                f"(tokens: {input_tokens}/{output_tokens}, cost: ₹{total_cost_inr})"
             )
 
             should_trigger_evaluation = (
@@ -221,14 +220,13 @@ class TelemetryService:
             db = SessionLocal()
             
             # Calculate cost
-            input_cost_usd = Decimal("0")
-            output_cost_usd = Decimal("0")
-            total_cost_usd = Decimal("0")
+            input_cost_inr = Decimal("0")
+            output_cost_inr = Decimal("0")
+            total_cost_inr = Decimal("0")
             
             if status == "success" and input_tokens > 0 and output_tokens > 0:
                 try:
-                    input_cost_usd, output_cost_usd, total_cost_usd = CostService.calculate_interaction_cost(
-                        db,
+                    input_cost_inr, output_cost_inr, total_cost_inr = CostService.calculate_interaction_cost(
                         provider,
                         model,
                         input_tokens,
@@ -256,9 +254,9 @@ class TelemetryService:
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 cached_input_tokens=cached_input_tokens,
-                input_cost_usd=input_cost_usd,
-                output_cost_usd=output_cost_usd,
-                total_cost_usd=total_cost_usd,
+                input_cost_inr=input_cost_inr,
+                output_cost_inr=output_cost_inr,
+                total_cost_inr=total_cost_inr,
                 cache_hit=cache_hit,
                 latency_ms=latency_ms,
                 ttft_ms=ttft_ms,
@@ -272,7 +270,7 @@ class TelemetryService:
             
             logger.info(
                 f"Recorded LLM interaction: {interaction.id} "
-                f"(tokens: {input_tokens}/{output_tokens}, cost: ${total_cost_usd})"
+                f"(tokens: {input_tokens}/{output_tokens}, cost: ₹{total_cost_inr})"
             )
             
             return interaction

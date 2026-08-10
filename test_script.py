@@ -1,4 +1,5 @@
 import requests
+from pathlib import Path
 
 API_URL = "http://localhost:8000/chat"
 TOKEN = str(input("Enter bearer token:\n"))
@@ -10,7 +11,9 @@ HEADERS = {
     "Content-Type": "application/json"
 }
 
-with open("30-3-questions.txt", "r", encoding="utf-8") as f:
+QUESTIONS_FILE = Path(__file__).parent / "docs" / "question_sets" / "30-3-questions.txt"
+
+with open(QUESTIONS_FILE, "r", encoding="utf-8") as f:
     questions = [line.strip() for line in f if line.strip()]
 
 print(f"Loaded {len(questions)} questions.\n")

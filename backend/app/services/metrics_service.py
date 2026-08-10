@@ -124,7 +124,7 @@ class MetricsTracker:
             "total_tokens": total_tokens,
             "llm_calls": llm_calls,
             "requests": requests,
-            "estimated_cost_usd": estimated_cost,
+            "estimated_cost_inr": estimated_cost,
             "model_name": model_name,
             "average_ttft_ms": avg_ttft_ms,
             "average_generation_time_ms": avg_generation_time_ms,

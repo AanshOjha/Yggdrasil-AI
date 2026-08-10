@@ -22,6 +22,18 @@ class ObservabilityConfig:
     # Judge model
     JUDGE_MODEL = os.environ.get("YGGDRASIL_JUDGE_MODEL", "gpt-5.3-chat")
     JUDGE_PROVIDER = os.environ.get("YGGDRASIL_JUDGE_PROVIDER", "azure")
+
+    # LLM pricing (per 1M tokens)
+    # Values should match Azure Portal pricing exactly.
+    LLM_INPUT_COST_PER_1M = Decimal(
+        os.environ.get("YGGDRASIL_LLM_INPUT_COST_PER_1M", "167.39")
+    )
+    LLM_CACHED_INPUT_COST_PER_1M = Decimal(
+        os.environ.get("YGGDRASIL_LLM_CACHED_INPUT_COST_PER_1M", "16.74")
+    )
+    LLM_OUTPUT_COST_PER_1M = Decimal(
+        os.environ.get("YGGDRASIL_LLM_OUTPUT_COST_PER_1M", "1339.10")
+    )
     
     # Quality monitoring
     QUALITY_BASELINE_DAYS = int(os.environ.get("YGGDRASIL_QUALITY_BASELINE_DAYS", "7"))

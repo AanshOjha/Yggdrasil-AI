@@ -57,11 +57,11 @@ class LLMInteraction(Base):
     
     # Cost (stored as numeric to avoid floating-point errors)
     # Stored in USD with 6 decimal precision
-    input_cost_usd = Column(Numeric(10, 6), default=0, nullable=False)
-    cached_input_cost_usd = Column(Numeric(10, 6), default=0, nullable=False)
-    output_cost_usd = Column(Numeric(10, 6), default=0, nullable=False)
-    total_cost_usd = Column(Numeric(10, 6), default=0, nullable=False)
-    currency = Column(String(16), default="INR", nullable=False)
+    input_cost_inr = Column("input_cost_inr", Numeric(10, 6), default=0, nullable=False)
+    cached_input_cost_inr = Column("cached_input_cost_inr", Numeric(10, 6), default=0, nullable=False)
+    output_cost_inr = Column("output_cost_inr", Numeric(10, 6), default=0, nullable=False)
+    total_cost_inr = Column("total_cost_inr", Numeric(10, 6), default=0, nullable=False)
+    currency = Column(String(16), default="USD", nullable=False)
     
     # Cache status
     cache_hit = Column(Boolean, default=False, nullable=False)
@@ -180,7 +180,7 @@ class LLMEvaluation(Base):
     judge_total_tokens = Column(Integer, nullable=True)
     
     # Judge cost (USD)
-    judge_cost_usd = Column(Numeric(10, 6), default=0, nullable=False)
+    judge_cost_inr = Column("judge_cost_inr", Numeric(10, 6), default=0, nullable=False)
     
     # Evaluation status
     evaluation_status = Column(String(50), default="success", nullable=False)  # "success", "failed"
@@ -272,13 +272,13 @@ class CostSnapshot(Base):
     cached_input_tokens = Column(Integer, default=0, nullable=False)
     
     # Cost aggregation (USD)
-    llm_input_cost_usd = Column(Numeric(12, 6), default=0, nullable=False)
-    llm_cached_input_cost_usd = Column(Numeric(12, 6), default=0, nullable=False)
-    llm_output_cost_usd = Column(Numeric(12, 6), default=0, nullable=False)
-    llm_total_cost_usd = Column(Numeric(12, 6), default=0, nullable=False)
+    llm_input_cost_inr = Column("llm_input_cost_inr", Numeric(12, 6), default=0, nullable=False)
+    llm_cached_input_cost_inr = Column("llm_cached_input_cost_inr", Numeric(12, 6), default=0, nullable=False)
+    llm_output_cost_inr = Column("llm_output_cost_inr", Numeric(12, 6), default=0, nullable=False)
+    llm_total_cost_inr = Column("llm_total_cost_inr", Numeric(12, 6), default=0, nullable=False)
     
-    judge_cost_usd = Column(Numeric(12, 6), default=0, nullable=False)
-    total_system_cost_usd = Column(Numeric(12, 6), default=0, nullable=False)
+    judge_cost_inr = Column("judge_cost_inr", Numeric(12, 6), default=0, nullable=False)
+    total_system_cost_inr = Column("total_system_cost_inr", Numeric(12, 6), default=0, nullable=False)
     
     # Cache metrics
     cache_hit_count = Column(Integer, default=0, nullable=False)
@@ -298,7 +298,7 @@ class CostSnapshot(Base):
     # Indexes
     __table_args__ = (
         Index("idx_cost_snapshots_window", "window_start", "window_end"),
-        Index("idx_cost_snapshots_total_cost", "llm_total_cost_usd"),
+        Index("idx_cost_snapshots_total_cost", "llm_total_cost_inr"),
     )
 
 
