@@ -3,9 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import auth, conversations, chat, files
 from app.db.database import engine
 from app.models.base import Base
+from app.db.init_db import seed_model_pricing
 
 # Create database tables 
 Base.metadata.create_all(bind=engine)
+
+# Seed initial data (pricing, etc.)
+seed_model_pricing()
 
 app = FastAPI(title="Yggdrasil AI Backend")
 
@@ -22,6 +26,10 @@ app.include_router(auth.router)
 app.include_router(conversations.router)
 app.include_router(chat.router)
 app.include_router(files.router)
+
+# Include observability endpoints
+from app.api import observability
+app.include_router(observability.router)
 
 from app.services import llm_service
 
@@ -52,3 +60,4 @@ async def update_accuracy(data: AccuracyUpdate):
 @app.get("/")
 def root():
     return {"message": "Welcome to Yggdrasil AI API"}
+

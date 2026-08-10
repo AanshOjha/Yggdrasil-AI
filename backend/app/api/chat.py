@@ -9,7 +9,9 @@ from app.schemas.chat import MessageCreate
 from app.services import conversation_service
 from app.services.llm_service import LLMProvider
 from app.services.skill_router import route_skill
+from app.services.telemetry_service import TelemetryService
 from app.models.file import File
+import os
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 llm = LLMProvider()
@@ -52,9 +54,16 @@ async def chat(message_in: MessageCreate, current_user: User = Depends(get_curre
     print(f"Executing skill router...")
     user_files = db.query(File).filter(File.user_id == current_user.id).all()
     system_prompt = route_skill(message_in.message, user_files)
-    
+    skill_name = "general_chat"  # Default
     if system_prompt:
         llm_messages.insert(0, {"role": "system", "content": system_prompt})
+        # Try to infer skill name from system prompt content
+        if "code review" in system_prompt.lower():
+            skill_name = "code_review"
+        elif "resume" in system_prompt.lower():
+            skill_name = "resume_review"
+        elif "interview" in system_prompt.lower():
+            skill_name = "interview_coach"
         
     # 5. Define streaming generator
     async def stream_response():
@@ -63,7 +72,6 @@ async def chat(message_in: MessageCreate, current_user: User = Depends(get_curre
         
         from app.services import semantic_cache
         from app.services.metrics_service import metrics_tracker
-        import os
         import asyncio
         import time
         import re
@@ -98,13 +106,40 @@ async def chat(message_in: MessageCreate, current_user: User = Depends(get_curre
             # Record metrics
             total_time_ms = (time.time() - start_time) * 1000
             await metrics_tracker.record_latency(total_time_ms)
+            
+            # Record cache hit telemetry (approximate token estimates)
+            asyncio.create_task(
+                TelemetryService.record_interaction(
+                    conversation_id=message_in.conversation_id,
+                    user_id=current_user.id,
+                    user_message=str(message_in.message),
+                    assistant_response=clean_response,
+                    provider=os.environ.get("YGGDRASIL_PROVIDER", "azure"),
+                    model=os.environ.get("DEPLOYMENT_NAME", "gpt-4"),
+                    input_tokens=0,
+                    output_tokens=0,
+                    total_tokens=0,
+                    cached_input_tokens=0,
+                    usage_source="cache_hit",
+                    skill=skill_name,
+                    cache_hit=True,
+                    latency_ms=total_time_ms,
+                    ttft_ms=None,
+                    user_message_id=user_msg.id,
+                )
+            )
         else:
             # 6. Send to model and stream tokens
             try:
                 first_token_received = False
                 llm_start_time = time.time()
+                stream_metadata = None
                 
                 async for chunk in llm.generate_stream(llm_messages, options=message_in.options, user=current_user):
+                    if hasattr(chunk, "usage"):
+                        stream_metadata = chunk
+                        continue
+
                     if not first_token_received and chunk and not chunk.startswith("\\n\\n*(Latency:"):
                         first_token_received = True
                         ttft_ms = (time.time() - llm_start_time) * 1000
@@ -124,12 +159,36 @@ async def chat(message_in: MessageCreate, current_user: User = Depends(get_curre
                 asyncio.create_task(semantic_cache.store(cacheable_text, clean_response, model_name))
                 
                 # Record metrics
-                input_tokens = len(cacheable_text) // 4
-                output_tokens = len(clean_response) // 4
-                await metrics_tracker.record_tokens(input_tokens, output_tokens)
+                exact_input_tokens = stream_metadata.usage.input_tokens if stream_metadata else 0
+                exact_output_tokens = stream_metadata.usage.output_tokens if stream_metadata else 0
+
+                await metrics_tracker.record_tokens(exact_input_tokens, exact_output_tokens)
                 
                 total_time_ms = (time.time() - start_time) * 1000
                 await metrics_tracker.record_latency(total_time_ms)
+                
+                # Record telemetry asynchronously (don't wait for it)
+                asyncio.create_task(
+                    TelemetryService.record_interaction(
+                        conversation_id=message_in.conversation_id,
+                        user_id=current_user.id,
+                        user_message=str(message_in.message),
+                        assistant_response=clean_response,
+                        provider=os.environ.get("YGGDRASIL_PROVIDER", "azure"),
+                        model=os.environ.get("DEPLOYMENT_NAME", "gpt-4"),
+                        input_tokens=exact_input_tokens,
+                        output_tokens=exact_output_tokens,
+                        total_tokens=stream_metadata.usage.total_tokens if stream_metadata else 0,
+                        cached_input_tokens=stream_metadata.usage.cached_input_tokens if stream_metadata else 0,
+                        usage_source=stream_metadata.usage.usage_source if stream_metadata else "estimated_unavailable",
+                        skill=skill_name,
+                        cache_hit=False,
+                        latency_ms=total_time_ms,
+                        ttft_ms=ttft_ms if first_token_received else None,
+                        provider_response_id=stream_metadata.usage.response_id if stream_metadata else None,
+                        user_message_id=user_msg.id,
+                    )
+                )
                 
             except Exception as e:
                 print(f"ERROR during LLM stream: {e}")
@@ -141,6 +200,29 @@ async def chat(message_in: MessageCreate, current_user: User = Depends(get_curre
                     await run_in_threadpool(conversation_service.delete_message, local_db, user_msg.id)
                 finally:
                     local_db.close()
+                
+                # Record failure telemetry
+                total_time_ms = (time.time() - start_time) * 1000
+                asyncio.create_task(
+                    TelemetryService.record_interaction(
+                        conversation_id=message_in.conversation_id,
+                        user_id=current_user.id,
+                        user_message=str(message_in.message),
+                        assistant_response=None,
+                        provider=os.environ.get("YGGDRASIL_PROVIDER", "azure"),
+                        model=os.environ.get("DEPLOYMENT_NAME", "gpt-4"),
+                        input_tokens=0,
+                        output_tokens=0,
+                        cached_input_tokens=0,
+                        skill=skill_name,
+                        cache_hit=False,
+                        latency_ms=total_time_ms,
+                        status="failure",
+                        error_message=str(e),
+                        user_message_id=user_msg.id,
+                    )
+                )
+                
                 # Yield the error to the user so it displays in chat
                 yield f"Error: {str(e)}"
                 return
@@ -151,7 +233,13 @@ async def chat(message_in: MessageCreate, current_user: User = Depends(get_curre
         from app.db.database import SessionLocal
         local_db = SessionLocal()
         try:
-            await run_in_threadpool(conversation_service.add_message, local_db, message_in.conversation_id, role="assistant", content=full_response)
+            assistant_msg = await run_in_threadpool(
+                conversation_service.add_message, 
+                local_db, 
+                message_in.conversation_id, 
+                role="assistant", 
+                content=full_response
+            )
             
             # Optionally update conversation updated_at
             def update_conv(db_session, conv_id):

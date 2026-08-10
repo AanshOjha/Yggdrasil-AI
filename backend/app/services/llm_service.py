@@ -1,5 +1,6 @@
 import os
 import time
+from dataclasses import dataclass, field
 # 1 thread is not blocked per user request
 from openai import AsyncOpenAI
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
@@ -7,6 +8,26 @@ from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 from dotenv import load_dotenv
 
 openai_call_count = 0
+
+
+@dataclass
+class StreamUsage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
+    cached_input_tokens: int = 0
+    usage_source: str = "unavailable"
+    request_id: str | None = None
+    response_id: str | None = None
+    completed: bool = False
+
+
+@dataclass
+class StreamResult:
+    text: str = ""
+    usage: StreamUsage = field(default_factory=StreamUsage)
+    ttft_ms: float | None = None
+    latency_ms: float | None = None
 
 class LLMProvider:
     def __init__(self):
@@ -101,11 +122,43 @@ class LLMProvider:
         used_files = set()
         first_token_time = None
 
+        stream_result = StreamResult()
+
         async for chunk in stream:
             if chunk.type == "response.output_text.delta":
                 if first_token_time is None:
                     first_token_time = time.time()
+                    stream_result.ttft_ms = (first_token_time - start_time) * 1000
+                stream_result.text += chunk.delta
                 yield chunk.delta
+
+            elif chunk.type in ["response.completed", "response.incomplete"]:
+                response_obj = getattr(chunk, "response", None)
+                usage = getattr(response_obj, "usage", None) if response_obj else None
+
+                if response_obj:
+                    stream_result.usage.response_id = getattr(response_obj, "id", None)
+
+                if usage:
+                    input_tokens = getattr(usage, "input_tokens", 0) or 0
+                    output_tokens = getattr(usage, "output_tokens", 0) or 0
+                    total_tokens = getattr(usage, "total_tokens", 0) or (input_tokens + output_tokens)
+
+                    input_details = getattr(usage, "input_tokens_details", None)
+                    cached_tokens = 0
+                    if input_details:
+                        cached_tokens = getattr(input_details, "cached_tokens", 0) or 0
+
+                    stream_result.usage.input_tokens = input_tokens
+                    stream_result.usage.output_tokens = output_tokens
+                    stream_result.usage.total_tokens = total_tokens
+                    stream_result.usage.cached_input_tokens = cached_tokens
+                    stream_result.usage.usage_source = "exact"
+
+                if chunk.type == "response.completed":
+                    stream_result.usage.completed = True
+                else:
+                    stream_result.usage.usage_source = "estimated_unavailable"
             
             try:
                 # Attempt to extract from Pydantic model or dict
@@ -138,4 +191,7 @@ class LLMProvider:
 
         total_time = time.time() - start_time
         ttft = (first_token_time - start_time) if first_token_time else total_time
+        stream_result.latency_ms = total_time * 1000
         yield f"\n\n*(Latency: TTFT {ttft:.2f}s, Total {total_time:.2f}s)*"
+
+        yield stream_result
