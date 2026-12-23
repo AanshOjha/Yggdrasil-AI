@@ -110,6 +110,7 @@ Tracks application performance including:
 * Token usage
 * Estimated API cost
 * Failure rate
+* and many more!
 
 
 ## Backend
